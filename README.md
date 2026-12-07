@@ -12,9 +12,7 @@ Requires Python 3.8+ and [pipx](https://pipx.pypa.io).
 
     sudo dnf install pipx        # Rocky/Fedora
     sudo apt install pipx        # Debian/Ubuntu
-    pipx ensurepath              # then open a new terminal
-
-    pipx install .               # from the repo root
+    pipx install git+https://github.com/Thaerious/add-path-header.git 
 
 ## Usage
 
@@ -51,8 +49,8 @@ The output lists each added or updated file, then a summary on stderr:
 Binary, non-UTF-8, and unsupported files are skipped. These directories are skipped: .git node_modules .godot .import \_\_pycache\_\_ .venv venv dist build
 
 ## Update / Uninstall
-
-    pipx install --force .       # reinstall after changes
+    
+    pipx reinstall add-path-header
     pipx uninstall add-path-header
 
 ## License
