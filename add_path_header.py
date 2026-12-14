@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Add a 'filename:' comment at the top of each file, or update an existing one.
 
-The header is 'ParentDir/filename', or just 'filename' for files directly in the root.
+The header is the file's path relative to the root, e.g. 'src/util/io.py'.
 If the top line (after any shebang/doctype preamble) is already a 'filename:' comment,
 it is replaced when it differs.
 
@@ -9,11 +9,10 @@ Usage:
   add-path-header [paths...] [--root DIR] [--dry-run] [--verbose]
 
 Paths default to '.', directories are walked recursively.
-Root defaults to the git repo root, else cwd.
+Root defaults to cwd.
 """
 import argparse
 import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -39,20 +38,8 @@ PREAMBLE = ("#!", "<?xml", "<?php", "<!DOCTYPE", "<!doctype")
 TAG = "filename:"
 
 
-def git_root(start: Path):
-    try:
-        out = subprocess.run(["git", "-C", str(start), "rev-parse", "--show-toplevel"],
-                             capture_output=True, text=True, check=True)
-        return Path(out.stdout.strip())
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        return None
-
-
 def header_path(p: Path, root: Path) -> str:
-    rp = p.resolve()
-    if rp.parent == root:
-        return rp.name
-    return f"{rp.parent.name}/{rp.name}"
+    return Path(os.path.relpath(p.resolve(), root)).as_posix()
 
 
 def is_filename_comment(line: str, style) -> bool:
@@ -119,12 +106,12 @@ def iter_files(paths):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paths", nargs="*", default=["."])
-    ap.add_argument("--root", type=Path, help="root dir; files directly in it get just the filename (default: git root or cwd)")
+    ap.add_argument("--root", type=Path, help="root dir; headers are paths relative to it (default: cwd)")
     ap.add_argument("-n", "--dry-run", action="store_true")
     ap.add_argument("-v", "--verbose", action="store_true", help="also report skipped/unchanged files")
     a = ap.parse_args()
 
-    root = (a.root or git_root(Path.cwd()) or Path.cwd()).resolve()
+    root = (a.root or Path.cwd()).resolve()
     counts = {}
     for f in iter_files(a.paths):
         status = process(f, root, a.dry_run)
